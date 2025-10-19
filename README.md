@@ -12,7 +12,7 @@ The platform allows you to:
 - See real-time balances and transaction histories
 - Browse bills, deposits, transfers, and withdrawals
 - Use a secure proxy to keep API keys private
-- Review privacy and data policies through an interactive modal
+- Review privacy and data policies via a downloadable text file
 
 Built with Next.js 15, React 19, TypeScript, Tailwind CSS v4, and the Nessie Sandbox API.
 
@@ -25,7 +25,7 @@ Built with Next.js 15, React 19, TypeScript, Tailwind CSS v4, and the Nessie San
 - **Secure Proxy** - Server-side API proxy keeps credentials private
 - **Modern UI** - Gradient backgrounds, card layouts, responsive design with Tailwind CSS v4
 - **Real-time Data** - Force-dynamic rendering for up-to-date information
-- **Privacy Policy** - Interactive modal with comprehensive data and analytics policy
+- **Privacy Policy** - Downloadable text file with comprehensive data and analytics policy
 
 ## Setup
 
@@ -77,12 +77,13 @@ sample-fintech-platform/
 │   │   └── page.tsx
 │   ├── transactions/[accountId]/  # Transaction detail page with all transaction types
 │   │   └── page.tsx
-│   ├── privacy-modal.tsx          # Privacy policy modal component
 │   ├── layout.tsx                 # Root layout with Barlow font
 │   ├── page.tsx                   # Landing page with demo customer profile
 │   └── globals.css                # Global styles with Tailwind v4
 ├── lib/
 │   └── nessie.ts                  # Client wrapper for Nessie API
+├── public/
+│   └── privacy-policy.txt         # Privacy and data policy (plain text)
 └── .env.local                     # API credentials (not in git)
 ```
 

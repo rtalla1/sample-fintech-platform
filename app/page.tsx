@@ -1,5 +1,3 @@
-import PrivacyModal from "./privacy-modal";
-
 export default function Home() {
   return (
     <main className="min-h-screen bg-gradient-to-br from-[#f0f7ff] to-white">
@@ -169,7 +167,14 @@ export default function Home() {
               <div className="flex items-center space-x-6 text-sm text-[#737373]">
                 <span>© Generic Fintech Platform</span>
                 <span>•</span>
-                <PrivacyModal />
+                <a
+                  href="/privacy-policy.txt"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[#0066a1] hover:text-[#004977] underline font-medium transition-colors"
+                >
+                  Privacy & Data Policy
+                </a>
               </div>
               <p className="text-xs text-[#a3a3a3] max-w-2xl">
                 This is a demonstration platform powered by Capital One&apos;s
