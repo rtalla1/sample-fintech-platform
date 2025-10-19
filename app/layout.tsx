@@ -9,7 +9,7 @@ const barlow = Barlow({
 });
 
 export const metadata: Metadata = {
-  title: "Capital One Fintech Platform",
+  title: "Generic Fintech Platform",
   description: "A modern fintech platform powered by Capital One's Nessie API",
 };
 

@@ -8,19 +8,30 @@ interface Account {
   nickname?: string;
   type?: string;
   balance?: number;
+  customer_id?: string;
 }
 
+// Filter to specific customer
+const TARGET_CUSTOMER_ID = "56c66be5a73e492741507273";
+
 export default async function Dashboard() {
-  // Use real Nessie API with client-side pagination
+  // Use real Nessie API and filter by customer ID
   let accounts: Account[] = [];
   let totalAccounts = 0;
   try {
-    // Fetch accounts (API ignores limit, so we'll limit on client side)
+    // Fetch accounts
     const response = await getAccounts();
     const allAccounts = response.results || response;
-    totalAccounts = Array.isArray(allAccounts) ? allAccounts.length : 0;
-    // Limit to first 10 accounts for performance
-    accounts = Array.isArray(allAccounts) ? allAccounts.slice(0, 10) : [];
+
+    // Filter by customer ID
+    const filteredAccounts = Array.isArray(allAccounts)
+      ? allAccounts.filter(
+          (account: Account) => account.customer_id === TARGET_CUSTOMER_ID
+        )
+      : [];
+
+    totalAccounts = filteredAccounts.length;
+    accounts = filteredAccounts;
   } catch (error) {
     console.error("Failed to fetch accounts:", error);
     // Fallback to empty array to show error state
@@ -33,10 +44,11 @@ export default async function Dashboard() {
           <div className="flex items-center justify-between mb-6">
             <div>
               <h1 className="text-4xl font-bold text-[#004977] mb-2">
-                Your Accounts
+                John's Accounts
               </h1>
               <p className="text-[#737373] text-lg">
-                Manage your finances with confidence
+                {totalAccounts} active account{totalAccounts !== 1 ? "s" : ""} •
+                Lynch Station, VA
               </p>
             </div>
             <Link

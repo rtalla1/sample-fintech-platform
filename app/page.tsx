@@ -1,3 +1,5 @@
+import PrivacyModal from "./privacy-modal";
+
 export default function Home() {
   return (
     <main className="min-h-screen bg-gradient-to-br from-[#f0f7ff] to-white">
@@ -5,14 +7,58 @@ export default function Home() {
         <div className="max-w-4xl mx-auto text-center space-y-8 animate-fade-in">
           {/* Hero Section */}
           <div className="space-y-6">
+            {/* Demo Badge */}
+            <div className="inline-flex items-center gap-2 bg-[#004977] text-white px-4 py-2 rounded-full text-sm font-medium">
+              <svg
+                className="w-4 h-4"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
+                />
+              </svg>
+              Demo Account: John Doe
+            </div>
+
             <h1 className="text-5xl md:text-6xl font-bold text-[#004977] leading-tight">
               Modern Banking
               <span className="block text-[#0066a1]">Made Simple</span>
             </h1>
             <p className="text-xl text-[#525252] max-w-2xl mx-auto leading-relaxed">
               Experience the future of financial services with our intuitive
-              platform powered by Capital One&apos;s innovative Nessie API.
+              platform powered by Capital One&apos;s Nessie API.
             </p>
+
+            {/* Customer Info Card */}
+            <div className="bg-white border border-[#e5e5e5] rounded-xl p-6 max-w-md mx-auto text-left shadow-sm">
+              <h3 className="text-sm font-semibold text-[#004977] mb-3 uppercase tracking-wide">
+                Simulated Customer Profile
+              </h3>
+              <div className="space-y-2 text-sm">
+                <div className="flex justify-between">
+                  <span className="text-[#737373]">Name:</span>
+                  <span className="font-medium text-[#004977]">John Doe</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-[#737373]">Location:</span>
+                  <span className="font-medium text-[#004977]">
+                    Lynch Station, VA
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-[#737373]">Accounts:</span>
+                  <span className="font-medium text-[#10b981]">8 Active</span>
+                </div>
+              </div>
+              <p className="mt-4 text-xs text-[#a3a3a3] italic">
+                This is a demonstration using sandbox data from the Nessie API.
+              </p>
+            </div>
           </div>
 
           {/* CTA Section */}
@@ -21,7 +67,7 @@ export default function Home() {
               href="/dashboard"
               className="btn-primary text-lg px-8 py-4 inline-block"
             >
-              Explore Your Accounts
+              View John's Accounts →
             </a>
             <div className="flex items-center justify-center space-x-8 text-sm text-[#737373]">
               <div className="flex items-center space-x-2">
@@ -113,6 +159,21 @@ export default function Home() {
               <p className="text-[#737373]">
                 Make secure payments and transfers with our advanced payment
                 processing.
+              </p>
+            </div>
+          </div>
+
+          {/* Footer with Privacy Link */}
+          <div className="mt-16 pt-8 border-t border-[#e5e5e5]">
+            <div className="flex flex-col items-center space-y-4">
+              <div className="flex items-center space-x-6 text-sm text-[#737373]">
+                <span>© Generic Fintech Platform</span>
+                <span>•</span>
+                <PrivacyModal />
+              </div>
+              <p className="text-xs text-[#a3a3a3] max-w-2xl">
+                This is a demonstration platform powered by Capital One&apos;s
+                Nessie API sandbox.
               </p>
             </div>
           </div>

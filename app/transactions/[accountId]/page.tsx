@@ -1,5 +1,10 @@
-import { getAccount, getPurchases } from "@/lib/nessie";
-import CreatePurchase from "./create-purchase";
+import {
+  getAccount,
+  getAllBills,
+  getAllDeposits,
+  getAllTransfers,
+  getAllWithdrawals,
+} from "@/lib/nessie";
 import Link from "next/link";
 
 export const dynamic = "force-dynamic";
@@ -11,38 +16,93 @@ interface Account {
   balance?: number;
 }
 
-interface Purchase {
+interface Transaction {
   _id: string;
-  purchase_date?: string;
   transaction_date?: string;
+  payment_date?: string;
   amount?: number;
+  payment_amount?: number;
   description?: string;
-  merchant?: string;
+  payee?: string;
   type?: string;
+  status?: string;
+  medium?: string;
+  payee_id?: string;
+  payer_id?: string;
+  account_id?: string;
 }
 
 export default async function TransactionsPage({
   params,
 }: {
-  params: { accountId: string };
+  params: Promise<{ accountId: string }>;
 }) {
-  // Use real Nessie API
+  // Await params in Next.js 15
+  const { accountId } = await params;
+
+  // Use real Nessie API with enterprise endpoints
   let account: Account;
-  let purchases: Purchase[] = [];
+  let transactions: Transaction[] = [];
 
   try {
-    const [accountResponse, purchasesResponse] = await Promise.all([
-      getAccount(params.accountId),
-      getPurchases(params.accountId).catch(() => []), // Handle missing endpoint gracefully
+    const [
+      accountResponse,
+      billsResponse,
+      depositsResponse,
+      transfersResponse,
+      withdrawalsResponse,
+    ] = await Promise.all([
+      getAccount(accountId),
+      getAllBills().catch(() => ({ results: [] })),
+      getAllDeposits().catch(() => ({ results: [] })),
+      getAllTransfers().catch(() => ({ results: [] })),
+      getAllWithdrawals().catch(() => ({ results: [] })),
     ]);
 
     account = accountResponse;
-    purchases = purchasesResponse.results || purchasesResponse || [];
+
+    // Extract results arrays
+    const allBills = billsResponse.results || billsResponse || [];
+    const allDeposits = depositsResponse.results || depositsResponse || [];
+    const allTransfers = transfersResponse.results || transfersResponse || [];
+    const allWithdrawals =
+      withdrawalsResponse.results || withdrawalsResponse || [];
+
+    // Filter transactions by account ID based on matching rules
+    const bills = allBills.filter((b: any) => b.account_id === accountId);
+    const deposits = allDeposits.filter((d: any) => d.payee_id === accountId);
+    const transfers = allTransfers.filter(
+      (t: any) => t.payee_id === accountId || t.payer_id === accountId
+    );
+    const withdrawals = allWithdrawals.filter(
+      (w: any) => w.payer_id === accountId
+    );
+
+    // Combine all transactions with type labels
+    transactions = [
+      ...bills.map((b: any) => ({ ...b, type: "bill" })),
+      ...deposits.map((d: any) => ({ ...d, type: "deposit" })),
+      ...transfers.map((t: any) => ({
+        ...t,
+        type: t.payer_id === accountId ? "transfer_out" : "transfer_in",
+      })),
+      ...withdrawals.map((w: any) => ({ ...w, type: "withdrawal" })),
+    ].sort((a, b) => {
+      // Handle bills with no date (recurring) - put them at the end
+      const dateA = a.transaction_date || a.payment_date;
+      const dateB = b.transaction_date || b.payment_date;
+
+      if (!dateA && !dateB) return 0;
+      if (!dateA) return 1; // a goes to end
+      if (!dateB) return -1; // b goes to end
+
+      return new Date(dateB).getTime() - new Date(dateA).getTime(); // Most recent first
+    });
   } catch (error) {
     console.error("Failed to fetch account data:", error);
     // Fallback account data
     account = {
-      _id: params.accountId,
+      _id: accountId,
       nickname: "Account",
       type: "Unknown",
       balance: 0,
@@ -106,22 +166,12 @@ export default async function TransactionsPage({
                   Transaction Count
                 </div>
                 <div className="text-lg font-semibold text-[#0066a1]">
-                  {purchases.length}
+                  {transactions.length}
                 </div>
               </div>
             </div>
           </div>
         </header>
-
-        {/* Quick Actions */}
-        <div className="mb-8">
-          <h2 className="text-xl font-semibold text-[#004977] mb-4">
-            Quick Actions
-          </h2>
-          <div className="bg-white rounded-xl p-6 shadow-sm border border-[#e5e5e5]">
-            <CreatePurchase accountId={params.accountId} />
-          </div>
-        </div>
 
         {/* Transactions Table */}
         <section className="bg-white rounded-xl shadow-sm border border-[#e5e5e5] overflow-hidden">
@@ -153,59 +203,83 @@ export default async function TransactionsPage({
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#e5e5e5]">
-                {purchases.map((transaction, index) => (
+                {transactions.map((transaction, index) => (
                   <tr
                     key={transaction._id}
                     className="hover:bg-[#fafafa] transition-colors animate-slide-in"
                     style={{ animationDelay: `${index * 0.05}s` }}
                   >
                     <td className="px-6 py-4 text-sm text-[#737373]">
-                      {new Date(
-                        transaction.transaction_date ?? Date.now()
-                      ).toLocaleDateString("en-US", {
-                        year: "numeric",
-                        month: "short",
-                        day: "numeric",
-                      })}
+                      {transaction.transaction_date || transaction.payment_date
+                        ? new Date(
+                            transaction.transaction_date ||
+                              transaction.payment_date ||
+                              Date.now()
+                          ).toLocaleDateString("en-US", {
+                            year: "numeric",
+                            month: "short",
+                            day: "numeric",
+                          })
+                        : "Recurring"}
                     </td>
                     <td className="px-6 py-4">
                       <span
                         className={`px-3 py-1 rounded-full text-xs font-medium ${
-                          transaction.type === "deposit"
+                          transaction.type === "deposit" ||
+                          transaction.type === "transfer_in"
                             ? "bg-[#d1fae5] text-[#065f46]"
-                            : transaction.type === "withdrawal"
+                            : transaction.type === "withdrawal" ||
+                              transaction.type === "transfer_out"
                             ? "bg-[#fee2e2] text-[#991b1b]"
+                            : transaction.type === "bill"
+                            ? "bg-[#fef3c7] text-[#92400e]"
                             : "bg-[#e0efff] text-[#004977]"
                         }`}
                       >
-                        {transaction.type || "Purchase"}
+                        {transaction.type === "transfer_in"
+                          ? "Transfer In"
+                          : transaction.type === "transfer_out"
+                          ? "Transfer Out"
+                          : transaction.type
+                          ? transaction.type.charAt(0).toUpperCase() +
+                            transaction.type.slice(1)
+                          : "Transaction"}
                       </span>
                     </td>
                     <td className="px-6 py-4">
                       <div className="text-sm font-medium text-[#004977]">
-                        {transaction.description || "Transaction"}
+                        {transaction.description ||
+                          transaction.payee ||
+                          "Transaction"}
                       </div>
-                      {transaction.merchant && (
+                      {transaction.status && (
                         <div className="text-xs text-[#737373]">
-                          {transaction.merchant}
+                          Status: {transaction.status}
                         </div>
                       )}
                     </td>
                     <td className="px-6 py-4 text-right">
                       <span
                         className={`text-sm font-semibold ${
-                          transaction.type === "deposit"
+                          transaction.type === "deposit" ||
+                          transaction.type === "transfer_in"
                             ? "text-[#10b981]"
                             : "text-[#ef4444]"
                         }`}
                       >
-                        {transaction.type === "deposit" ? "+" : "-"}$
-                        {Number(transaction.amount ?? 0).toFixed(2)}
+                        {transaction.type === "deposit" ||
+                        transaction.type === "transfer_in"
+                          ? "+"
+                          : "-"}
+                        $
+                        {Number(
+                          transaction.amount ?? transaction.payment_amount ?? 0
+                        ).toFixed(2)}
                       </span>
                     </td>
                   </tr>
                 ))}
-                {purchases.length === 0 && (
+                {transactions.length === 0 && (
                   <tr>
                     <td className="px-6 py-12 text-center" colSpan={4}>
                       <div className="flex flex-col items-center space-y-4">

@@ -1,8 +1,9 @@
 import { NextRequest } from "next/server";
 
-const BASE = (
-  process.env.NESSIE_BASE || "https://api.nessieisreal.com"
-).replace(/\/$/, "");
+const BASE = (process.env.NESSIE_BASE || "http://api.nessieisreal.com").replace(
+  /\/$/,
+  ""
+);
 const KEY = process.env.NESSIE_API_KEY!;
 
 function targetUrl(req: NextRequest, path: string[]) {
@@ -10,11 +11,10 @@ function targetUrl(req: NextRequest, path: string[]) {
   const inUrl = new URL(req.url);
   inUrl.searchParams.delete("key");
   const qsNoKey = inUrl.searchParams.toString();
-  const baseUrl = `${BASE}${pathname}`;
-  const url = `${baseUrl}${
+  const url = `${BASE}${pathname}${
     qsNoKey ? `?${qsNoKey}&key=` : `?key=`
   }${encodeURIComponent(KEY)}`;
-  return { url, baseUrl };
+  return url;
 }
 
 async function forward(
@@ -22,18 +22,14 @@ async function forward(
   method: "GET" | "POST" | "PUT" | "DELETE",
   path: string[]
 ) {
-  const { url, baseUrl } = targetUrl(req, path);
+  const url = targetUrl(req, path);
   const init: RequestInit = {
     method,
     headers: { "content-type": "application/json" },
   };
   if (method !== "GET") init.body = await req.text();
 
-  let res = await fetch(url, init);
-  if (res.status === 404 && !/\/v1$/.test(BASE)) {
-    const v1 = url.replace(baseUrl, `${baseUrl.replace(BASE, BASE + "/v1")}`);
-    res = await fetch(v1, init);
-  }
+  const res = await fetch(url, init);
 
   const body = await res.text();
   return new Response(body, {
